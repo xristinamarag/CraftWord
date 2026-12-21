@@ -16,6 +16,10 @@ on:
         description: "Build again even if this upstream version already has a release"
         type: boolean
         default: false
+      suffix:
+        description: "Text added after the version in the release tag (e.g. -2), for a rebuild of the same upstream version that should reach installed apps as an update"
+        required: false
+        default: ""
       publish:
         description: "Publish a release (uncheck to just build and attach the APK to this workflow run, for trying a change before it goes out)"
         type: boolean
@@ -80,6 +84,7 @@ jobs:
           FORCE: ${{ inputs.force }}
           PUBLISH: ${{ inputs.publish }}
           REF: ${{ steps.ref.outputs.ref }}
+          SUFFIX: ${{ inputs.suffix }}
         run: |
           # One release per upstream version. Later commits, or changes to the Android layer, do not make a new
           # release of the same version; to rebuild one, run the workflow with "force". With "publish" unchecked
@@ -87,7 +92,7 @@ jobs:
           # description); that's also what a plain schedule trigger does, since inputs.publish is then empty.
           VER=$(grep -m1 '^version' src/Cargo.toml | cut -d'"' -f2)
           SHA=$(git -C src rev-parse --short=7 HEAD)
-          TAG="android-v${VER}"
+          TAG="android-v${VER}${SUFFIX}"
           echo "Upstream ref ${REF} is at ${SHA}, Cargo.toml version ${VER}, so the release tag is ${TAG}"
           {
             echo "version=$VER"
